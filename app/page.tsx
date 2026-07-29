@@ -20,22 +20,33 @@ export default function HomePage() {
   const pageRef = useRef<HTMLDivElement>(null)
   const [featuredPhotos, setFeaturedPhotos] = useState<Photo[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('https://media.alexragastudio.com/data/photos.json')
-      .then((res) => {
-        if (!res.ok) throw new Error('No se pudo cargar el JSON')
-        return res.json()
-      })
-      .then((data: Photo[]) => {
-        setFeaturedPhotos(data.slice(0, 3))
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error('Error loading featured photos:', err)
-        setLoading(false)
-      })
-  }, [])
+  fetch('https://media.alexragastudio.com/data/photos.json')
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} - ${res.statusText}`)
+      }
+
+      const text = await res.text()
+
+      try {
+        return JSON.parse(text)
+      } catch {
+        throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
+      }
+    })
+    .then((data) => {
+      setPhotos(data)
+      setLoading(false)
+    })
+    .catch((err) => {
+      console.error('Fallo cargando fotos:', err)
+      setError(String(err.message || err))
+      setLoading(false)
+    })
+}, [])
 
   useGSAP(
     () => {
