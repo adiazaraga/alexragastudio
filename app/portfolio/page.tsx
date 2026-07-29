@@ -17,7 +17,7 @@ export default function PortfolioPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('https://media.alexragastudio.com/data/photos.json')
+    fetch('http://media.alexragastudio.com/data/photos.json')
       .then((res) => {
         if (!res.ok) {
           throw new Error('No se pudo cargar el JSON')
