@@ -14,6 +14,7 @@ type Photo = {
   image: string
   price?: string
   category?: string
+  description?: string
 }
 
 export default function HomePage() {
@@ -23,30 +24,30 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-  fetch('https://media.alexragastudio.com/data/photos.json')
-    .then(async (res) => {
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} - ${res.statusText}`)
-      }
+    fetch('https://media.alexragastudio.com/data/photos.json')
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} - ${res.statusText}`)
+        }
 
-      const text = await res.text()
+        const text = await res.text()
 
-      try {
-        return JSON.parse(text)
-      } catch {
-        throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
-      }
-    })
-    .then((data) => {
-      setPhotos(data)
-      setLoading(false)
-    })
-    .catch((err) => {
-      console.error('Fallo cargando fotos:', err)
-      setError(String(err.message || err))
-      setLoading(false)
-    })
-}, [])
+        try {
+          return JSON.parse(text)
+        } catch {
+          throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
+        }
+      })
+      .then((data: Photo[]) => {
+        setFeaturedPhotos(data.slice(0, 3))
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error('Fallo cargando fotos:', err)
+        setError(String(err.message || err))
+        setLoading(false)
+      })
+  }, [])
 
   useGSAP(
     () => {
@@ -71,8 +72,6 @@ export default function HomePage() {
             scrollTrigger: {
               trigger: block,
               start: 'top 82%',
-              end: 'top 50%',
-              scrub: false,
             },
             delay: index * 0.03,
           }
@@ -151,6 +150,7 @@ export default function HomePage() {
                 Bloques visuales con protagonismo real de imagen
               </h2>
             </div>
+
             <p className="hidden max-w-sm text-sm leading-6 text-white/50 md:block">
               Una selección corta funciona mejor que una galería infinita cuando quieres impacto y venta.
             </p>
@@ -158,6 +158,8 @@ export default function HomePage() {
 
           {loading ? (
             <p className="text-white/50">Cargando imágenes...</p>
+          ) : error ? (
+            <p className="text-red-400 break-all">{error}</p>
           ) : featuredPhotos.length === 0 ? (
             <p className="text-white/50">Todavía no hay fotos destacadas.</p>
           ) : (
@@ -171,6 +173,7 @@ export default function HomePage() {
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
                   </div>
+
                   <div className="p-6">
                     <p className="text-xs uppercase tracking-[0.3em] text-white/40">
                       {firstPhoto.category || 'Featured Print'}
@@ -193,6 +196,7 @@ export default function HomePage() {
                         className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                       />
                     </div>
+
                     <div className="p-6">
                       <p className="text-xs uppercase tracking-[0.3em] text-white/40">
                         {photo.category || 'Selected Work'}

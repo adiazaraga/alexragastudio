@@ -7,6 +7,7 @@ type Photo = {
   title: string
   image: string
   price?: string
+  category?: string
   description?: string
 }
 
@@ -18,19 +19,26 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     fetch('https://media.alexragastudio.com/data/photos.json')
-      .then((res) => {
+      .then(async (res) => {
         if (!res.ok) {
-          throw new Error('No se pudo cargar el JSON')
+          throw new Error(`HTTP ${res.status} - ${res.statusText}`)
         }
-        return res.json()
+
+        const text = await res.text()
+
+        try {
+          return JSON.parse(text)
+        } catch {
+          throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
+        }
       })
-      .then((data) => {
+      .then((data: Photo[]) => {
         setPhotos(data)
         setLoading(false)
       })
       .catch((err) => {
-        console.error(err)
-        setError('Error cargando las fotos')
+        console.error('Fallo cargando fotos:', err)
+        setError(String(err.message || err))
         setLoading(false)
       })
   }, [])
@@ -49,7 +57,7 @@ export default function PortfolioPage() {
     return (
       <main className="min-h-screen bg-neutral-950 text-white">
         <div className="mx-auto max-w-7xl px-6 py-20 md:px-10">
-          <p className="text-red-400">{error}</p>
+          <p className="break-all text-red-400">{error}</p>
         </div>
       </main>
     )
@@ -72,30 +80,37 @@ export default function PortfolioPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-14 md:px-10 md:py-20">
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {photos.map((photo) => (
-            <button
-              key={photo.id}
-              onClick={() => setSelectedPhoto(photo)}
-              className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 text-left transition hover:border-white/20"
-            >
-              <div className="aspect-[4/5] overflow-hidden">
-                <img
-                  src={photo.image}
-                  alt={photo.title}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-              </div>
+        {photos.length === 0 ? (
+          <p className="text-white/50">Todavía no hay fotos en el portfolio.</p>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {photos.map((photo) => (
+              <button
+                key={photo.id}
+                onClick={() => setSelectedPhoto(photo)}
+                className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 text-left transition hover:border-white/20"
+              >
+                <div className="aspect-[4/5] overflow-hidden">
+                  <img
+                    src={photo.image}
+                    alt={photo.title}
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                </div>
 
-              <div className="p-5">
-                <h2 className="text-lg font-medium">{photo.title}</h2>
-                {photo.price && (
-                  <p className="mt-2 text-sm text-white/60">{photo.price}</p>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
+                <div className="p-5">
+                  <p className="text-xs uppercase tracking-[0.3em] text-white/40">
+                    {photo.category || 'Print'}
+                  </p>
+                  <h2 className="mt-2 text-lg font-medium">{photo.title}</h2>
+                  {photo.price && (
+                    <p className="mt-2 text-sm text-white/60">{photo.price}</p>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {selectedPhoto && (
@@ -120,7 +135,7 @@ export default function PortfolioPage() {
               <div className="flex flex-col justify-between p-8 md:p-10">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                    Print
+                    {selectedPhoto.category || 'Print'}
                   </p>
 
                   <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
