@@ -1,10 +1,59 @@
 'use client'
 
-import { useState } from 'react'
-import { photos, type Photo } from '@/data/photos'
+import { useEffect, useState } from 'react'
+
+type Photo = {
+  id: string
+  title: string
+  image: string
+  price?: string
+  description?: string
+}
 
 export default function PortfolioPage() {
+  const [photos, setPhotos] = useState<Photo[]>([])
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('https://media.alexragastudio.com/data/photos.json')
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('No se pudo cargar el JSON')
+        }
+        return res.json()
+      })
+      .then((data) => {
+        setPhotos(data)
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error(err)
+        setError('Error cargando las fotos')
+        setLoading(false)
+      })
+  }, [])
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-neutral-950 text-white">
+        <div className="mx-auto max-w-7xl px-6 py-20 md:px-10">
+          <p className="text-white/60">Cargando portfolio...</p>
+        </div>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="min-h-screen bg-neutral-950 text-white">
+        <div className="mx-auto max-w-7xl px-6 py-20 md:px-10">
+          <p className="text-red-400">{error}</p>
+        </div>
+      </main>
+    )
+  }
 
   return (
     <main className="min-h-screen bg-neutral-950 text-white">
@@ -36,6 +85,13 @@ export default function PortfolioPage() {
                   alt={photo.title}
                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                 />
+              </div>
+
+              <div className="p-5">
+                <h2 className="text-lg font-medium">{photo.title}</h2>
+                {photo.price && (
+                  <p className="mt-2 text-sm text-white/60">{photo.price}</p>
+                )}
               </div>
             </button>
           ))}
@@ -71,18 +127,24 @@ export default function PortfolioPage() {
                     {selectedPhoto.title}
                   </h2>
 
-                  <p className="mt-6 text-base leading-7 text-white/60">
-                    Obra disponible para compra en edición impresa.
-                  </p>
+                  {selectedPhoto.description && (
+                    <p className="mt-6 text-base leading-7 text-white/60">
+                      {selectedPhoto.description}
+                    </p>
+                  )}
                 </div>
 
-                <div className="mt-10 border-t border-white/10 pt-6">
-                  <p className="mb-4 text-2xl font-medium">{selectedPhoto.price}</p>
+                {selectedPhoto.price && (
+                  <div className="mt-10 border-t border-white/10 pt-6">
+                    <p className="mb-4 text-2xl font-medium">
+                      {selectedPhoto.price}
+                    </p>
 
-                  <button className="w-full rounded-full bg-white px-6 py-4 text-sm font-medium text-black transition hover:scale-[1.01]">
-                    Comprar
-                  </button>
-                </div>
+                    <button className="w-full rounded-full bg-white px-6 py-4 text-sm font-medium text-black transition hover:scale-[1.01]">
+                      Comprar
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

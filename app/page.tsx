@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,29 +8,34 @@ import { useGSAP } from '@gsap/react'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const featuredPhotos = [
-  {
-    title: 'Desert Light',
-    category: 'Landscape Print',
-    image:
-      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    title: 'Motion Frame',
-    category: 'Editorial Series',
-    image:
-      'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    title: 'Silent Coast',
-    category: 'Fine Art Print',
-    image:
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-  },
-]
+type Photo = {
+  id: string
+  title: string
+  image: string
+  price?: string
+  category?: string
+}
 
 export default function HomePage() {
   const pageRef = useRef<HTMLDivElement>(null)
+  const [featuredPhotos, setFeaturedPhotos] = useState<Photo[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch('https://media.alexragastudio.com/data/photos.json')
+      .then((res) => {
+        if (!res.ok) throw new Error('No se pudo cargar el JSON')
+        return res.json()
+      })
+      .then((data: Photo[]) => {
+        setFeaturedPhotos(data.slice(0, 3))
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error('Error loading featured photos:', err)
+        setLoading(false)
+      })
+  }, [])
 
   useGSAP(
     () => {
@@ -81,8 +86,11 @@ export default function HomePage() {
         )
       })
     },
-    { scope: pageRef }
+    { scope: pageRef, dependencies: [featuredPhotos] }
   )
+
+  const firstPhoto = featuredPhotos[0]
+  const secondaryPhotos = featuredPhotos.slice(1)
 
   return (
     <div ref={pageRef} className="bg-neutral-950 text-white">
@@ -137,46 +145,54 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-12">
-            <div className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 md:col-span-7">
-              <div className="aspect-[4/5] overflow-hidden">
-                <img
-                  src={featuredPhotos[0].image}
-                  alt={featuredPhotos[0].title}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-6">
-                <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                  {featuredPhotos[0].category}
-                </p>
-                <h3 className="mt-2 text-2xl font-medium">{featuredPhotos[0].title}</h3>
-              </div>
-            </div>
-
-            <div className="grid gap-6 md:col-span-5">
-              {featuredPhotos.slice(1).map((photo) => (
-                <div
-                  key={photo.title}
-                  className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5"
-                >
-                  <div className="aspect-[4/3] overflow-hidden">
+          {loading ? (
+            <p className="text-white/50">Cargando imágenes...</p>
+          ) : featuredPhotos.length === 0 ? (
+            <p className="text-white/50">Todavía no hay fotos destacadas.</p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-12">
+              {firstPhoto && (
+                <div className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 md:col-span-7">
+                  <div className="aspect-[4/5] overflow-hidden">
                     <img
-                      src={photo.image}
-                      alt={photo.title}
+                      src={firstPhoto.image}
+                      alt={firstPhoto.title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
                   </div>
                   <div className="p-6">
                     <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                      {photo.category}
+                      {firstPhoto.category || 'Featured Print'}
                     </p>
-                    <h3 className="mt-2 text-xl font-medium">{photo.title}</h3>
+                    <h3 className="mt-2 text-2xl font-medium">{firstPhoto.title}</h3>
                   </div>
                 </div>
-              ))}
+              )}
+
+              <div className="grid gap-6 md:col-span-5">
+                {secondaryPhotos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5"
+                  >
+                    <div className="aspect-[4/3] overflow-hidden">
+                      <img
+                        src={photo.image}
+                        alt={photo.title}
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-6">
+                      <p className="text-xs uppercase tracking-[0.3em] text-white/40">
+                        {photo.category || 'Selected Work'}
+                      </p>
+                      <h3 className="mt-2 text-xl font-medium">{photo.title}</h3>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
