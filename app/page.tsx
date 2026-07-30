@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -17,6 +17,27 @@ type Photo = {
   description?: string
 }
 
+type AlbumPhoto = {
+  id: string
+  title: string
+  image: string
+  price?: string
+}
+
+type Album = {
+  album: string
+  albumTitle: string
+  photos: AlbumPhoto[]
+}
+
+type PortfolioResponse =
+  | {
+      albums?: Album[]
+    }
+  | {
+      albums?: Album[]
+    }[]
+
 export default function HomePage() {
   const pageRef = useRef<HTMLDivElement>(null)
   const [featuredPhotos, setFeaturedPhotos] = useState<Photo[]>([])
@@ -24,7 +45,12 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('https://media.alexragastudio.com/data/photos.json')
+    fetch(
+      'https://media.alexragastudio.com/images/portfolio/portfolio.json?t=' + Date.now(),
+      {
+        cache: 'no-store',
+      }
+    )
       .then(async (res) => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status} - ${res.statusText}`)
@@ -38,8 +64,27 @@ export default function HomePage() {
           throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
         }
       })
-      .then((data: Photo[]) => {
-        setFeaturedPhotos(data.slice(0, 3))
+      .then((data: PortfolioResponse) => {
+        let albums: Album[] = []
+
+        if (Array.isArray(data)) {
+          albums = Array.isArray(data[0]?.albums) ? data[0].albums : []
+        } else if (data && typeof data === 'object') {
+          albums = Array.isArray(data.albums) ? data.albums : []
+        }
+
+        const flattenedPhotos: Photo[] = albums.flatMap((album) =>
+          album.photos.map((photo) => ({
+            id: photo.id,
+            title: photo.title,
+            image: photo.image,
+            price: photo.price,
+            category: album.albumTitle,
+            description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
+          }))
+        )
+
+        setFeaturedPhotos(flattenedPhotos.slice(0, 3))
         setLoading(false)
       })
       .catch((err) => {
@@ -100,7 +145,7 @@ export default function HomePage() {
   )
 
   const firstPhoto = featuredPhotos[0]
-  const secondaryPhotos = featuredPhotos.slice(1)
+  const secondaryPhotos = useMemo(() => featuredPhotos.slice(1), [featuredPhotos])
 
   return (
     <div ref={pageRef} className="bg-neutral-950 text-white">
@@ -159,14 +204,14 @@ export default function HomePage() {
           {loading ? (
             <p className="text-white/50">Cargando imágenes...</p>
           ) : error ? (
-            <p className="text-red-400 break-all">{error}</p>
+            <p className="break-all text-red-400">{error}</p>
           ) : featuredPhotos.length === 0 ? (
             <p className="text-white/50">Todavía no hay fotos destacadas.</p>
           ) : (
             <div className="grid gap-6 md:grid-cols-12">
               {firstPhoto && (
                 <div className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 md:col-span-7">
-                  <div className="aspect-[4/5] overflow-hidden">
+                  <div className="aspect-[4/5] overflow-hidden bg-white/5">
                     <img
                       src={firstPhoto.image}
                       alt={firstPhoto.title}
@@ -189,7 +234,7 @@ export default function HomePage() {
                     key={photo.id}
                     className="photo-card group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5"
                   >
-                    <div className="aspect-[4/3] overflow-hidden">
+                    <div className="aspect-[4/3] overflow-hidden bg-white/5">
                       <img
                         src={photo.image}
                         alt={photo.title}
