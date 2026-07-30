@@ -231,12 +231,9 @@ export default function GalleryPage() {
 
                   <div className="p-5">
                     <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                      {photo.category || 'Print'}
+                      {photo.category || 'Álbum'}
                     </p>
                     <h3 className="mt-2 text-lg font-medium">{photo.title}</h3>
-                    {photo.price && (
-                      <p className="mt-2 text-sm text-white/60">{photo.price}</p>
-                    )}
                   </div>
                 </button>
               ))}
@@ -247,11 +244,11 @@ export default function GalleryPage() {
 
       {selectedPhoto && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
           onClick={() => setSelectedPhoto(null)}
         >
           <div
-            className="relative max-h-[95vh] w-full max-w-6xl overflow-auto rounded-[2rem] border border-white/10 bg-neutral-950 shadow-2xl"
+            className="relative w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-neutral-950 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -261,43 +258,29 @@ export default function GalleryPage() {
               Cerrar
             </button>
 
-            <div className="grid md:grid-cols-[1.25fr_0.75fr]">
-              <div className="bg-black">
-                <img
-                  src={selectedPhoto.image}
-                  alt={selectedPhoto.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+            <div className="relative bg-black">
+              <img
+                src={selectedPhoto.image}
+                alt={selectedPhoto.title}
+                className="max-h-[90vh] w-full object-contain"
+              />
 
-              <div className="flex flex-col justify-between p-8 md:p-10">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                    {selectedPhoto.category || 'Print'}
-                  </p>
+              <div className="pointer-events-none absolute bottom-5 left-5">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-4 py-2 text-sm text-white/85 backdrop-blur-sm">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    className="h-4 w-4"
+                  >
+                    <path d="M12 21s-6-4.35-6-10a6 6 0 1 1 12 0c0 5.65-6 10-6 10Z" />
+                    <circle cx="12" cy="11" r="2.5" />
+                  </svg>
 
-                  <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
-                    {selectedPhoto.title}
-                  </h2>
-
-                  {selectedPhoto.description && (
-                    <p className="mt-6 text-base leading-7 text-white/60">
-                      {selectedPhoto.description}
-                    </p>
-                  )}
+                  <span>{selectedPhoto.category || 'Sin localización'}</span>
                 </div>
-
-                {selectedPhoto.price && (
-                  <div className="mt-10 border-t border-white/10 pt-6">
-                    <p className="mb-4 text-2xl font-medium">
-                      {selectedPhoto.price}
-                    </p>
-
-                    <button className="w-full rounded-full bg-white px-6 py-4 text-sm font-medium text-black transition hover:scale-[1.01]">
-                      Comprar
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           </div>
