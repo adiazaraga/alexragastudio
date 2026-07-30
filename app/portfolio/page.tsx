@@ -15,8 +15,8 @@ type Album = {
   photos: Photo[];
 };
 
-type PortfolioResponse = {
-  albums: Album[];
+type PortfolioObject = {
+  albums?: Album[];
 };
 
 const PORTFOLIO_JSON_URL =
@@ -44,10 +44,18 @@ export default function PortfolioGallery() {
           throw new Error(`Error cargando portfolio.json (${res.status})`);
         }
 
-        const data: PortfolioResponse = await res.json();
+        const data = await res.json();
+
+        let parsedAlbums: Album[] = [];
+
+        if (Array.isArray(data)) {
+          parsedAlbums = Array.isArray(data[0]?.albums) ? data[0].albums : [];
+        } else if (data && typeof data === 'object') {
+          parsedAlbums = Array.isArray(data.albums) ? data.albums : [];
+        }
 
         if (!cancelled) {
-          setAlbums(Array.isArray(data.albums) ? data.albums : []);
+          setAlbums(parsedAlbums);
         }
       } catch (err) {
         if (!cancelled) {
@@ -78,228 +86,68 @@ export default function PortfolioGallery() {
   }, [albums]);
 
   if (loading) {
-    return (
-      <section className="portfolio-gallery">
-        <div className="portfolio-gallery__inner">
-          <p>Cargando portfolio...</p>
-        </div>
-      </section>
-    );
+    return <p>Cargando portfolio...</p>;
   }
 
   if (error) {
-    return (
-      <section className="portfolio-gallery">
-        <div className="portfolio-gallery__inner">
-          <p>Error: {error}</p>
-        </div>
-      </section>
-    );
+    return <p>Error: {error}</p>;
   }
 
   return (
-    <section className="portfolio-gallery">
-      <div className="portfolio-gallery__inner">
-        <header className="portfolio-gallery__header">
-          <div>
-            <p className="portfolio-gallery__eyebrow">Portfolio</p>
-            <h2>Galería</h2>
-            <p className="portfolio-gallery__meta">
-              {albums.length} álbumes · {totalPhotos} fotos
-            </p>
-          </div>
-
-          <div className="portfolio-gallery__filters">
-            <button
-              type="button"
-              className={activeAlbum === 'all' ? 'is-active' : ''}
-              onClick={() => setActiveAlbum('all')}
-            >
-              Todo
-            </button>
-
-            {albums.map((album) => (
-              <button
-                key={album.album}
-                type="button"
-                className={activeAlbum === album.album ? 'is-active' : ''}
-                onClick={() => setActiveAlbum(album.album)}
-              >
-                {album.albumTitle}
-              </button>
-            ))}
-          </div>
-        </header>
-
-        {filteredAlbums.length === 0 ? (
-          <p>No hay fotos disponibles.</p>
-        ) : (
-          <div className="portfolio-gallery__albums">
-            {filteredAlbums.map((album) => (
-              <article key={album.album} className="portfolio-gallery__album">
-                <div className="portfolio-gallery__album-header">
-                  <h3>{album.albumTitle}</h3>
-                  <span>{album.photos.length} fotos</span>
-                </div>
-
-                <div className="portfolio-gallery__grid">
-                  {album.photos.map((photo) => (
-                    <figure key={photo.id} className="portfolio-gallery__card">
-                      <img
-                        src={photo.image}
-                        alt={photo.title}
-                        loading="lazy"
-                        width={1200}
-                        height={900}
-                        onError={(e) => {
-                          e.currentTarget.style.opacity = '0.25';
-                        }}
-                      />
-                      <figcaption className="portfolio-gallery__caption">
-                        <div>
-                          <strong>{photo.title}</strong>
-                        </div>
-                        {photo.price ? <span>{photo.price}</span> : null}
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+    <section>
+      <div style={{ marginBottom: 24 }}>
+        <p style={{ marginBottom: 8 }}>Portfolio</p>
+        <h2 style={{ margin: 0 }}>Galería</h2>
+        <p>
+          {albums.length} álbumes · {totalPhotos} fotos
+        </p>
       </div>
 
-      <style jsx>{`
-        .portfolio-gallery {
-          padding: 64px 20px;
-          background: #f8f6f2;
-          color: #1f1f1f;
-        }
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 32 }}>
+        <button onClick={() => setActiveAlbum('all')}>Todo</button>
+        {albums.map((album) => (
+          <button key={album.album} onClick={() => setActiveAlbum(album.album)}>
+            {album.albumTitle}
+          </button>
+        ))}
+      </div>
 
-        .portfolio-gallery__inner {
-          max-width: 1200px;
-          margin: 0 auto;
-        }
-
-        .portfolio-gallery__header {
-          display: flex;
-          flex-direction: column;
-          gap: 24px;
-          margin-bottom: 40px;
-        }
-
-        .portfolio-gallery__eyebrow {
-          margin: 0 0 8px;
-          font-size: 12px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: #6b6b6b;
-        }
-
-        .portfolio-gallery__header h2 {
-          margin: 0;
-          font-size: clamp(32px, 4vw, 52px);
-          line-height: 1;
-        }
-
-        .portfolio-gallery__meta {
-          margin: 12px 0 0;
-          color: #666;
-        }
-
-        .portfolio-gallery__filters {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-
-        .portfolio-gallery__filters button {
-          border: 1px solid #d7d1c7;
-          background: white;
-          color: #1f1f1f;
-          border-radius: 999px;
-          padding: 10px 16px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .portfolio-gallery__filters button.is-active {
-          background: #1f1f1f;
-          color: white;
-          border-color: #1f1f1f;
-        }
-
-        .portfolio-gallery__albums {
-          display: flex;
-          flex-direction: column;
-          gap: 56px;
-        }
-
-        .portfolio-gallery__album-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: baseline;
-          gap: 16px;
-          margin-bottom: 20px;
-        }
-
-        .portfolio-gallery__album-header h3 {
-          margin: 0;
-          font-size: 28px;
-        }
-
-        .portfolio-gallery__album-header span {
-          color: #666;
-          font-size: 14px;
-        }
-
-        .portfolio-gallery__grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-          gap: 20px;
-        }
-
-        .portfolio-gallery__card {
-          margin: 0;
-          background: white;
-          border: 1px solid #e5dfd5;
-          border-radius: 18px;
-          overflow: hidden;
-        }
-
-        .portfolio-gallery__card img {
-          width: 100%;
-          aspect-ratio: 4 / 3;
-          object-fit: cover;
-          display: block;
-          background: #ece7df;
-        }
-
-        .portfolio-gallery__caption {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 14px 16px;
-          font-size: 14px;
-        }
-
-        .portfolio-gallery__caption span {
-          color: #666;
-          white-space: nowrap;
-        }
-
-        @media (max-width: 768px) {
-          .portfolio-gallery {
-            padding: 40px 16px;
-          }
-
-          .portfolio-gallery__album-header {
-            flex-direction: column;
-            align-items: flex-start;
-          }
-        }
-      `}</style>
+      {filteredAlbums.length === 0 ? (
+        <p>No hay fotos disponibles.</p>
+      ) : (
+        filteredAlbums.map((album) => (
+          <section key={album.album} style={{ marginBottom: 48 }}>
+            <h3>{album.albumTitle}</h3>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {album.photos.map((photo) => (
+                <figure key={photo.id} style={{ margin: 0 }}>
+                  <img
+                    src={photo.image}
+                    alt={photo.title}
+                    style={{
+                      width: '100%',
+                      aspectRatio: '4 / 3',
+                      objectFit: 'cover',
+                      display: 'block',
+                      borderRadius: 12,
+                    }}
+                  />
+                  <figcaption style={{ marginTop: 8 }}>
+                    <strong>{photo.title}</strong>
+                    {photo.price ? ` · ${photo.price}` : ''}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        ))
+      )}
     </section>
   );
 }
