@@ -20,7 +20,7 @@ type PortfolioResponse = {
 };
 
 const PORTFOLIO_JSON_URL =
-  'https://media.alexragastudio.com/images/portfolio/portfolio.json';
+  'https://media.alexragastudio.com/data/photos.json';
 
 export default function PortfolioGallery() {
   const [albums, setAlbums] = useState<Album[]>([]);
