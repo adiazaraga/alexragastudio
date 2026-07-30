@@ -1,170 +1,305 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react';
 
 type Photo = {
-  id: string
-  title: string
-  image: string
-  price?: string
-  category?: string
-  description?: string
-}
+  id: string;
+  title: string;
+  image: string;
+  price?: string;
+};
 
-export default function PortfolioPage() {
-  const [photos, setPhotos] = useState<Photo[]>([])
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+type Album = {
+  album: string;
+  albumTitle: string;
+  photos: Photo[];
+};
+
+type PortfolioResponse = {
+  albums: Album[];
+};
+
+const PORTFOLIO_JSON_URL =
+  'https://media.alexragastudio.com/images/portfolio/portfolio.json';
+
+export default function PortfolioGallery() {
+  const [albums, setAlbums] = useState<Album[]>([]);
+  const [activeAlbum, setActiveAlbum] = useState<string>('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    fetch('https://media.alexragastudio.com/data/photos.json')
-      .then(async (res) => {
+    let cancelled = false;
+
+    async function loadPortfolio() {
+      try {
+        setLoading(true);
+        setError('');
+
+        const res = await fetch(`${PORTFOLIO_JSON_URL}?t=${Date.now()}`, {
+          cache: 'no-store',
+        });
+
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status} - ${res.statusText}`)
+          throw new Error(`Error cargando portfolio.json (${res.status})`);
         }
 
-        const text = await res.text()
+        const data: PortfolioResponse = await res.json();
 
-        try {
-          return JSON.parse(text)
-        } catch {
-          throw new Error(`JSON inválido: ${text.slice(0, 200)}`)
+        if (!cancelled) {
+          setAlbums(Array.isArray(data.albums) ? data.albums : []);
         }
-      })
-      .then((data: Photo[]) => {
-        setPhotos(data)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error('Fallo cargando fotos:', err)
-        setError(String(err.message || err))
-        setLoading(false)
-      })
-  }, [])
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Error desconocido');
+          setAlbums([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadPortfolio();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filteredAlbums = useMemo(() => {
+    if (activeAlbum === 'all') return albums;
+    return albums.filter((album) => album.album === activeAlbum);
+  }, [albums, activeAlbum]);
+
+  const totalPhotos = useMemo(() => {
+    return albums.reduce((acc, album) => acc + album.photos.length, 0);
+  }, [albums]);
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white">
-        <div className="mx-auto max-w-7xl px-6 py-20 md:px-10">
-          <p className="text-white/60">Cargando portfolio...</p>
+      <section className="portfolio-gallery">
+        <div className="portfolio-gallery__inner">
+          <p>Cargando portfolio...</p>
         </div>
-      </main>
-    )
+      </section>
+    );
   }
 
   if (error) {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white">
-        <div className="mx-auto max-w-7xl px-6 py-20 md:px-10">
-          <p className="break-all text-red-400">{error}</p>
+      <section className="portfolio-gallery">
+        <div className="portfolio-gallery__inner">
+          <p>Error: {error}</p>
         </div>
-      </main>
-    )
+      </section>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white">
-      <section className="border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-24">
-          <p className="text-xs uppercase tracking-[0.35em] text-white/40">
-            Portfolio
-          </p>
-          <h1 className="mt-4 max-w-4xl text-5xl font-semibold leading-none tracking-[-0.04em] md:text-7xl">
-            Fotografía seleccionada
-          </h1>
-          <p className="mt-6 max-w-2xl text-base leading-7 text-white/60 md:text-lg">
-            Una selección visual de imágenes disponibles en gran formato.
-          </p>
-        </div>
-      </section>
+    <section className="portfolio-gallery">
+      <div className="portfolio-gallery__inner">
+        <header className="portfolio-gallery__header">
+          <div>
+            <p className="portfolio-gallery__eyebrow">Portfolio</p>
+            <h2>Galería</h2>
+            <p className="portfolio-gallery__meta">
+              {albums.length} álbumes · {totalPhotos} fotos
+            </p>
+          </div>
 
-      <section className="mx-auto max-w-7xl px-6 py-14 md:px-10 md:py-20">
-        {photos.length === 0 ? (
-          <p className="text-white/50">Todavía no hay fotos en el portfolio.</p>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {photos.map((photo) => (
+          <div className="portfolio-gallery__filters">
+            <button
+              type="button"
+              className={activeAlbum === 'all' ? 'is-active' : ''}
+              onClick={() => setActiveAlbum('all')}
+            >
+              Todo
+            </button>
+
+            {albums.map((album) => (
               <button
-                key={photo.id}
-                onClick={() => setSelectedPhoto(photo)}
-                className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 text-left transition hover:border-white/20"
+                key={album.album}
+                type="button"
+                className={activeAlbum === album.album ? 'is-active' : ''}
+                onClick={() => setActiveAlbum(album.album)}
               >
-                <div className="aspect-[4/5] overflow-hidden">
-                  <img
-                    src={photo.image}
-                    alt={photo.title}
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
-                </div>
-
-                <div className="p-5">
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                    {photo.category || 'Print'}
-                  </p>
-                  <h2 className="mt-2 text-lg font-medium">{photo.title}</h2>
-                  {photo.price && (
-                    <p className="mt-2 text-sm text-white/60">{photo.price}</p>
-                  )}
-                </div>
+                {album.albumTitle}
               </button>
             ))}
           </div>
-        )}
-      </section>
+        </header>
 
-      {selectedPhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
-          <div className="relative max-h-[95vh] w-full max-w-6xl overflow-auto rounded-[2rem] border border-white/10 bg-neutral-950 shadow-2xl">
-            <button
-              onClick={() => setSelectedPhoto(null)}
-              className="absolute right-4 top-4 z-10 rounded-full border border-white/20 bg-black/50 px-4 py-2 text-sm text-white transition hover:bg-white hover:text-black"
-            >
-              Cerrar
-            </button>
-
-            <div className="grid md:grid-cols-[1.25fr_0.75fr]">
-              <div className="bg-black">
-                <img
-                  src={selectedPhoto.image}
-                  alt={selectedPhoto.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="flex flex-col justify-between p-8 md:p-10">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-                    {selectedPhoto.category || 'Print'}
-                  </p>
-
-                  <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
-                    {selectedPhoto.title}
-                  </h2>
-
-                  {selectedPhoto.description && (
-                    <p className="mt-6 text-base leading-7 text-white/60">
-                      {selectedPhoto.description}
-                    </p>
-                  )}
+        {filteredAlbums.length === 0 ? (
+          <p>No hay fotos disponibles.</p>
+        ) : (
+          <div className="portfolio-gallery__albums">
+            {filteredAlbums.map((album) => (
+              <article key={album.album} className="portfolio-gallery__album">
+                <div className="portfolio-gallery__album-header">
+                  <h3>{album.albumTitle}</h3>
+                  <span>{album.photos.length} fotos</span>
                 </div>
 
-                {selectedPhoto.price && (
-                  <div className="mt-10 border-t border-white/10 pt-6">
-                    <p className="mb-4 text-2xl font-medium">
-                      {selectedPhoto.price}
-                    </p>
-
-                    <button className="w-full rounded-full bg-white px-6 py-4 text-sm font-medium text-black transition hover:scale-[1.01]">
-                      Comprar
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+                <div className="portfolio-gallery__grid">
+                  {album.photos.map((photo) => (
+                    <figure key={photo.id} className="portfolio-gallery__card">
+                      <img
+                        src={photo.image}
+                        alt={photo.title}
+                        loading="lazy"
+                        width={1200}
+                        height={900}
+                        onError={(e) => {
+                          e.currentTarget.style.opacity = '0.25';
+                        }}
+                      />
+                      <figcaption className="portfolio-gallery__caption">
+                        <div>
+                          <strong>{photo.title}</strong>
+                        </div>
+                        {photo.price ? <span>{photo.price}</span> : null}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
-      )}
-    </main>
-  )
+        )}
+      </div>
+
+      <style jsx>{`
+        .portfolio-gallery {
+          padding: 64px 20px;
+          background: #f8f6f2;
+          color: #1f1f1f;
+        }
+
+        .portfolio-gallery__inner {
+          max-width: 1200px;
+          margin: 0 auto;
+        }
+
+        .portfolio-gallery__header {
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+          margin-bottom: 40px;
+        }
+
+        .portfolio-gallery__eyebrow {
+          margin: 0 0 8px;
+          font-size: 12px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #6b6b6b;
+        }
+
+        .portfolio-gallery__header h2 {
+          margin: 0;
+          font-size: clamp(32px, 4vw, 52px);
+          line-height: 1;
+        }
+
+        .portfolio-gallery__meta {
+          margin: 12px 0 0;
+          color: #666;
+        }
+
+        .portfolio-gallery__filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        .portfolio-gallery__filters button {
+          border: 1px solid #d7d1c7;
+          background: white;
+          color: #1f1f1f;
+          border-radius: 999px;
+          padding: 10px 16px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .portfolio-gallery__filters button.is-active {
+          background: #1f1f1f;
+          color: white;
+          border-color: #1f1f1f;
+        }
+
+        .portfolio-gallery__albums {
+          display: flex;
+          flex-direction: column;
+          gap: 56px;
+        }
+
+        .portfolio-gallery__album-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 16px;
+          margin-bottom: 20px;
+        }
+
+        .portfolio-gallery__album-header h3 {
+          margin: 0;
+          font-size: 28px;
+        }
+
+        .portfolio-gallery__album-header span {
+          color: #666;
+          font-size: 14px;
+        }
+
+        .portfolio-gallery__grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 20px;
+        }
+
+        .portfolio-gallery__card {
+          margin: 0;
+          background: white;
+          border: 1px solid #e5dfd5;
+          border-radius: 18px;
+          overflow: hidden;
+        }
+
+        .portfolio-gallery__card img {
+          width: 100%;
+          aspect-ratio: 4 / 3;
+          object-fit: cover;
+          display: block;
+          background: #ece7df;
+        }
+
+        .portfolio-gallery__caption {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 14px 16px;
+          font-size: 14px;
+        }
+
+        .portfolio-gallery__caption span {
+          color: #666;
+          white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+          .portfolio-gallery {
+            padding: 40px 16px;
+          }
+
+          .portfolio-gallery__album-header {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+        }
+      `}</style>
+    </section>
+  );
 }
