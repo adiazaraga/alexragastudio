@@ -46,7 +46,7 @@ export default function HomePage() {
 
   useEffect(() => {
     fetch(
-      'https://media.alexragastudio.com/images/portfolio/portfolio.json?t=' + Date.now(),
+      'https://media.alexragastudio.com/data/photos.json?t=' + Date.now(),
       {
         cache: 'no-store',
       }
