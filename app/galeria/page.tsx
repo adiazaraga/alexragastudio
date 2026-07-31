@@ -9,6 +9,7 @@ type Photo = {
   price?: string
   category?: string
   description?: string
+  createdAt?: string
 }
 
 type AlbumPhoto = {
@@ -16,10 +17,12 @@ type AlbumPhoto = {
   title: string
   image: string
   price?: string
+  createdAt?: string
 }
 
 type Album = {
-  album: string
+  id?: string
+  album?: string
   albumTitle: string
   photos: AlbumPhoto[]
 }
@@ -32,15 +35,35 @@ type PortfolioResponse =
       albums?: Album[]
     }[]
 
+function normalizeAlbum(album: Album) {
+  const normalizedId =
+    album.album ||
+    album.id ||
+    album.albumTitle
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+
+  return {
+    album: normalizedId,
+    albumTitle: album.albumTitle,
+    photos: Array.isArray(album.photos) ? album.photos : [],
+  }
+}
+
 export default function GalleryPage() {
-  const [albums, setAlbums] = useState<Album[]>([])
+  const [albums, setAlbums] = useState<
+    { album: string; albumTitle: string; photos: AlbumPhoto[] }[]
+  >([])
   const [selectedAlbum, setSelectedAlbum] = useState<string>('all')
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('https://media.alexragastudio.com/data/photos.json?t=' + Date.now(), {
+    fetch('https://media.alexragastudio.com/portfolio/photos.json?t=' + Date.now(), {
       cache: 'no-store',
     })
       .then(async (res) => {
@@ -65,7 +88,9 @@ export default function GalleryPage() {
           parsedAlbums = Array.isArray(data.albums) ? data.albums : []
         }
 
-        setAlbums(parsedAlbums)
+        const normalizedAlbums = parsedAlbums.map(normalizeAlbum)
+
+        setAlbums(normalizedAlbums)
         setLoading(false)
       })
       .catch((err) => {
@@ -82,6 +107,7 @@ export default function GalleryPage() {
         title: photo.title,
         image: photo.image,
         price: photo.price,
+        createdAt: photo.createdAt,
         category: album.albumTitle,
         description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
       }))
@@ -99,6 +125,7 @@ export default function GalleryPage() {
       title: photo.title,
       image: photo.image,
       price: photo.price,
+      createdAt: photo.createdAt,
       category: album.albumTitle,
       description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
     }))

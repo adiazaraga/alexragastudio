@@ -22,7 +22,7 @@ export default function RootLayout({
             </Link>
 
             <div className="flex gap-6 text-sm">
-              <Link href="/galeria">Portfolio</Link>
+              <Link href="/galeria">Galeria</Link>
               <Link href="/portfolio">Portfolio</Link>
               <Link href="/servicios">Servicios</Link>
               <Link href="/contacto">Contacto</Link>
