@@ -24,11 +24,27 @@ type AlbumPhoto = {
   photoType?: string
 }
 
+type NormalizedAlbumPhoto = {
+  id: string
+  title: string
+  image: string
+  price?: string
+  createdAt?: string
+  location: string
+  photoType: string
+}
+
 type Album = {
   id?: string
   album?: string
   albumTitle: string
   photos: AlbumPhoto[]
+}
+
+type NormalizedAlbum = {
+  album: string
+  albumTitle: string
+  photos: NormalizedAlbumPhoto[]
 }
 
 type PortfolioResponse =
@@ -39,7 +55,7 @@ type PortfolioResponse =
       albums?: Album[]
     }[]
 
-function normalizeAlbum(album: Album) {
+function normalizeAlbum(album: Album): NormalizedAlbum {
   const normalizedId =
     album.album ||
     album.id ||
@@ -53,14 +69,22 @@ function normalizeAlbum(album: Album) {
   return {
     album: normalizedId,
     albumTitle: album.albumTitle,
-    photos: Array.isArray(album.photos) ? album.photos : [],
+    photos: Array.isArray(album.photos)
+      ? album.photos.map((photo) => ({
+          id: photo.id,
+          title: photo.title,
+          image: photo.image,
+          price: photo.price,
+          createdAt: photo.createdAt,
+          location: photo.location?.trim() || '',
+          photoType: photo.photoType?.trim() || '',
+        }))
+      : [],
   }
 }
 
 export default function GalleryPage() {
-  const [albums, setAlbums] = useState<
-    { album: string; albumTitle: string; photos: AlbumPhoto[] }[]
-  >([])
+  const [albums, setAlbums] = useState<NormalizedAlbum[]>([])
   const [selectedAlbum, setSelectedAlbum] = useState<string>('all')
   const [selectedLocation, setSelectedLocation] = useState<string>('all')
   const [selectedPhotoType, setSelectedPhotoType] = useState<string>('all')
@@ -114,38 +138,44 @@ export default function GalleryPage() {
         image: photo.image,
         price: photo.price,
         createdAt: photo.createdAt,
-        location: photo.location || '',
-        photoType: photo.photoType || '',
+        location: photo.location,
+        photoType: photo.photoType,
         category: album.albumTitle,
         description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
       }))
     )
   }, [albums])
 
-  const locations = useMemo(() => {
+  const locations = useMemo<string[]>(() => {
     return Array.from(
       new Set(
         allPhotos
           .map((photo) => photo.location?.trim())
-          .filter(Boolean)
+          .filter((value): value is string => Boolean(value))
       )
-    ).sort((a, b) => String(a).localeCompare(String(b), 'es'))
+    ).sort((a, b) => a.localeCompare(b, 'es'))
   }, [allPhotos])
 
-  const photoTypes = useMemo(() => {
+  const photoTypes = useMemo<string[]>(() => {
     return Array.from(
       new Set(
         allPhotos
           .map((photo) => photo.photoType?.trim())
-          .filter(Boolean)
+          .filter((value): value is string => Boolean(value))
       )
-    ).sort((a, b) => String(a).localeCompare(String(b), 'es'))
+    ).sort((a, b) => a.localeCompare(b, 'es'))
   }, [allPhotos])
+
+  const selectedAlbumData = useMemo(() => {
+    if (selectedAlbum === 'all') return null
+    return albums.find((item) => item.album === selectedAlbum) || null
+  }, [albums, selectedAlbum])
 
   const visiblePhotos = useMemo<Photo[]>(() => {
     return allPhotos.filter((photo) => {
       const matchesAlbum =
-        selectedAlbum === 'all' || photo.category === albums.find((a) => a.album === selectedAlbum)?.albumTitle
+        selectedAlbum === 'all' ||
+        photo.category === selectedAlbumData?.albumTitle
 
       const matchesLocation =
         selectedLocation === 'all' || photo.location === selectedLocation
@@ -155,14 +185,20 @@ export default function GalleryPage() {
 
       return matchesAlbum && matchesLocation && matchesPhotoType
     })
-  }, [allPhotos, selectedAlbum, selectedLocation, selectedPhotoType, albums])
+  }, [
+    allPhotos,
+    selectedAlbum,
+    selectedAlbumData,
+    selectedLocation,
+    selectedPhotoType,
+  ])
 
   const totalPhotos = useMemo(() => allPhotos.length, [allPhotos])
 
   const currentAlbumTitle = useMemo(() => {
     if (selectedAlbum === 'all') return 'Todos los álbumes'
-    return albums.find((item) => item.album === selectedAlbum)?.albumTitle || 'Álbum'
-  }, [albums, selectedAlbum])
+    return selectedAlbumData?.albumTitle || 'Álbum'
+  }, [selectedAlbum, selectedAlbumData])
 
   if (loading) {
     return (
@@ -327,9 +363,13 @@ export default function GalleryPage() {
                 {currentAlbumTitle}
               </h2>
               <p className="mt-2 text-sm text-white/45">
-                {selectedLocation === 'all' ? 'Todas las localizaciones' : selectedLocation}
+                {selectedLocation === 'all'
+                  ? 'Todas las localizaciones'
+                  : selectedLocation}
                 {' · '}
-                {selectedPhotoType === 'all' ? 'Todos los tipos' : selectedPhotoType}
+                {selectedPhotoType === 'all'
+                  ? 'Todos los tipos'
+                  : selectedPhotoType}
               </p>
             </div>
 
@@ -339,7 +379,9 @@ export default function GalleryPage() {
           </div>
 
           {visiblePhotos.length === 0 ? (
-            <p className="text-white/50">No hay fotos con esta combinación de filtros.</p>
+            <p className="text-white/50">
+              No hay fotos con esta combinación de filtros.
+            </p>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {visiblePhotos.map((photo) => (
