@@ -10,6 +10,8 @@ type Photo = {
   category?: string
   description?: string
   createdAt?: string
+  location?: string
+  photoType?: string
 }
 
 type AlbumPhoto = {
@@ -18,6 +20,8 @@ type AlbumPhoto = {
   image: string
   price?: string
   createdAt?: string
+  location?: string
+  photoType?: string
 }
 
 type Album = {
@@ -58,6 +62,8 @@ export default function GalleryPage() {
     { album: string; albumTitle: string; photos: AlbumPhoto[] }[]
   >([])
   const [selectedAlbum, setSelectedAlbum] = useState<string>('all')
+  const [selectedLocation, setSelectedLocation] = useState<string>('all')
+  const [selectedPhotoType, setSelectedPhotoType] = useState<string>('all')
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -108,28 +114,48 @@ export default function GalleryPage() {
         image: photo.image,
         price: photo.price,
         createdAt: photo.createdAt,
+        location: photo.location || '',
+        photoType: photo.photoType || '',
         category: album.albumTitle,
         description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
       }))
     )
   }, [albums])
 
+  const locations = useMemo(() => {
+    return Array.from(
+      new Set(
+        allPhotos
+          .map((photo) => photo.location?.trim())
+          .filter(Boolean)
+      )
+    ).sort((a, b) => String(a).localeCompare(String(b), 'es'))
+  }, [allPhotos])
+
+  const photoTypes = useMemo(() => {
+    return Array.from(
+      new Set(
+        allPhotos
+          .map((photo) => photo.photoType?.trim())
+          .filter(Boolean)
+      )
+    ).sort((a, b) => String(a).localeCompare(String(b), 'es'))
+  }, [allPhotos])
+
   const visiblePhotos = useMemo<Photo[]>(() => {
-    if (selectedAlbum === 'all') return allPhotos
+    return allPhotos.filter((photo) => {
+      const matchesAlbum =
+        selectedAlbum === 'all' || photo.category === albums.find((a) => a.album === selectedAlbum)?.albumTitle
 
-    const album = albums.find((item) => item.album === selectedAlbum)
-    if (!album) return []
+      const matchesLocation =
+        selectedLocation === 'all' || photo.location === selectedLocation
 
-    return album.photos.map((photo) => ({
-      id: photo.id,
-      title: photo.title,
-      image: photo.image,
-      price: photo.price,
-      createdAt: photo.createdAt,
-      category: album.albumTitle,
-      description: `Fotografía perteneciente al álbum ${album.albumTitle}.`,
-    }))
-  }, [albums, allPhotos, selectedAlbum])
+      const matchesPhotoType =
+        selectedPhotoType === 'all' || photo.photoType === selectedPhotoType
+
+      return matchesAlbum && matchesLocation && matchesPhotoType
+    })
+  }, [allPhotos, selectedAlbum, selectedLocation, selectedPhotoType, albums])
 
   const totalPhotos = useMemo(() => allPhotos.length, [allPhotos])
 
@@ -169,7 +195,7 @@ export default function GalleryPage() {
             Todas las fotos
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-white/60 md:text-lg">
-            Explora la colección completa por álbumes y abre cada imagen en gran formato.
+            Explora la colección completa por álbumes, localización y tipo de foto.
           </p>
           <p className="mt-6 text-sm text-white/40">
             {albums.length} álbumes · {totalPhotos} fotos
@@ -179,45 +205,115 @@ export default function GalleryPage() {
 
       <section className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-[280px_minmax(0,1fr)] md:px-10 md:py-20">
         <aside className="h-fit rounded-[2rem] border border-white/10 bg-white/[0.03] p-4 md:sticky md:top-8">
-          <p className="px-3 pb-3 text-xs uppercase tracking-[0.3em] text-white/35">
-            Álbumes
-          </p>
+          <div className="space-y-8">
+            <div>
+              <p className="px-3 pb-3 text-xs uppercase tracking-[0.3em] text-white/35">
+                Álbumes
+              </p>
 
-          <div className="space-y-2">
-            <button
-              onClick={() => setSelectedAlbum('all')}
-              className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
-                selectedAlbum === 'all'
-                  ? 'bg-white text-black'
-                  : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span>Todos</span>
-                <span className="text-xs opacity-60">{totalPhotos}</span>
-              </div>
-            </button>
-
-            {albums.map((album) => {
-              const isActive = selectedAlbum === album.album
-
-              return (
+              <div className="space-y-2">
                 <button
-                  key={album.album}
-                  onClick={() => setSelectedAlbum(album.album)}
+                  onClick={() => setSelectedAlbum('all')}
                   className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
-                    isActive
+                    selectedAlbum === 'all'
                       ? 'bg-white text-black'
                       : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="truncate">{album.albumTitle}</span>
-                    <span className="text-xs opacity-60">{album.photos.length}</span>
+                    <span>Todos</span>
+                    <span className="text-xs opacity-60">{totalPhotos}</span>
                   </div>
                 </button>
-              )
-            })}
+
+                {albums.map((album) => {
+                  const isActive = selectedAlbum === album.album
+
+                  return (
+                    <button
+                      key={album.album}
+                      onClick={() => setSelectedAlbum(album.album)}
+                      className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
+                        isActive
+                          ? 'bg-white text-black'
+                          : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="truncate">{album.albumTitle}</span>
+                        <span className="text-xs opacity-60">{album.photos.length}</span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="px-3 pb-3 text-xs uppercase tracking-[0.3em] text-white/35">
+                Localización
+              </p>
+
+              <div className="space-y-2">
+                <button
+                  onClick={() => setSelectedLocation('all')}
+                  className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
+                    selectedLocation === 'all'
+                      ? 'bg-white text-black'
+                      : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  Todas
+                </button>
+
+                {locations.map((location) => (
+                  <button
+                    key={location}
+                    onClick={() => setSelectedLocation(location)}
+                    className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
+                      selectedLocation === location
+                        ? 'bg-white text-black'
+                        : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="truncate">{location}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="px-3 pb-3 text-xs uppercase tracking-[0.3em] text-white/35">
+                Tipo de foto
+              </p>
+
+              <div className="space-y-2">
+                <button
+                  onClick={() => setSelectedPhotoType('all')}
+                  className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
+                    selectedPhotoType === 'all'
+                      ? 'bg-white text-black'
+                      : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  Todos
+                </button>
+
+                {photoTypes.map((photoType) => (
+                  <button
+                    key={photoType}
+                    onClick={() => setSelectedPhotoType(photoType)}
+                    className={`w-full rounded-2xl px-4 py-3 text-left text-sm transition ${
+                      selectedPhotoType === photoType
+                        ? 'bg-white text-black'
+                        : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="truncate">{photoType}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </aside>
 
@@ -230,6 +326,11 @@ export default function GalleryPage() {
               <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em] md:text-4xl">
                 {currentAlbumTitle}
               </h2>
+              <p className="mt-2 text-sm text-white/45">
+                {selectedLocation === 'all' ? 'Todas las localizaciones' : selectedLocation}
+                {' · '}
+                {selectedPhotoType === 'all' ? 'Todos los tipos' : selectedPhotoType}
+              </p>
             </div>
 
             <p className="text-sm text-white/40">
@@ -238,7 +339,7 @@ export default function GalleryPage() {
           </div>
 
           {visiblePhotos.length === 0 ? (
-            <p className="text-white/50">Todavía no hay fotos en este álbum.</p>
+            <p className="text-white/50">No hay fotos con esta combinación de filtros.</p>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {visiblePhotos.map((photo) => (
@@ -261,6 +362,9 @@ export default function GalleryPage() {
                       {photo.category || 'Álbum'}
                     </p>
                     <h3 className="mt-2 text-lg font-medium">{photo.title}</h3>
+                    <p className="mt-2 text-sm text-white/50">
+                      {photo.location || 'Sin localización'} · {photo.photoType || 'Sin tipo'}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -306,7 +410,7 @@ export default function GalleryPage() {
                     <circle cx="12" cy="11" r="2.5" />
                   </svg>
 
-                  <span>{selectedPhoto.category || 'Sin localización'}</span>
+                  <span>{selectedPhoto.location || 'Sin localización'}</span>
                 </div>
               </div>
             </div>
